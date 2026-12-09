@@ -1,7 +1,7 @@
 try { document.documentElement.setAttribute("data-sy-boot", String(Date.now())); } catch (e) {}
 /* 界面版本戳：扩展更新后，页面里可能残留上一版的控制条（监听器已失效），
    版本号不一致时整块换掉，避免"看着在、点了没反应"。每改一次界面就 +1。 */
-const SY_VER = "33";
+const SY_VER = "34";
 /* 拾音插件：页面里的控制条（按钮 + 实时字幕 + 设置） */
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,6 +82,44 @@ function readLiveStats() {
   if (online !== null) out.online = online;
   const viewers = pick(["累计观看人数", "观看人数"], false);
   if (viewers !== null) out.viewers = viewers;
+  return out;
+}
+
+// 商品链接实时状态：编号 / 当前价 / 是否已开价 / 是否在架
+function readLinkStates() {
+  if (!isLiveConsole) return {};
+  const rows = document.querySelectorAll(
+    '[class*="goodsItem-"],[class*="goods-item"],[class*="productItem-"],[data-link-number]'
+  );
+  const out = {};
+  for (const row of rows) {
+    const raw = (row.textContent || "").replace(/\s+/g, " ").trim();
+    if (!raw || raw.length < 6) continue;
+    let no = row.getAttribute("data-link-number") || "";
+    if (!no) {
+      const m = raw.match(/^(\d{1,2})[\s·]/);
+      if (m) no = m[1];
+    }
+    if (!no) continue;
+    if (out[no]) continue;
+    // 按钮文案判定：有「改价」= 已开价；只有「开价」= 未开价
+    const btnTexts = [...row.querySelectorAll("button,[role='button'],a,span")]
+      .map(b => (b.textContent || "").trim()).filter(t => t && t.length <= 6);
+    const hasReprice = btnTexts.some(t => t === "改价");
+    const hasOpen = btnTexts.some(t => t === "开价");
+    const opened = hasReprice || (!hasOpen && /开价后/.test(raw));
+    // 价格：优先「开价后」，否则第一个 ¥
+    let price = null;
+    const mp = raw.match(/开价后[^¥]{0,6}¥\s*([\d,]+(?:\.\d+)?)/)
+            || raw.match(/¥\s*([\d,]+(?:\.\d+)?)/);
+    if (mp) price = Math.round(parseFloat(mp[1].replace(/,/g, "")) * 100);
+    // 售出/库存
+    let stock = null;
+    const ms = raw.match(/(\d+(?:\.\d+)?万?)\s*\/\s*(\d+(?:\.\d+)?万?)/);
+    if (ms) stock = ms[2];
+    const off = /已下架|下架成功/.test(raw) || btnTexts.some(t => t === "上架");
+    out[no] = { no, price, opened, on: !off, stock, text: raw.slice(0, 80) };
+  }
   return out;
 }
 
@@ -1699,6 +1737,10 @@ async function boot() {
     }
     if (msg.type === "live_stats") {
       sendResponse(readLiveStats());
+      return;
+    }
+    if (msg.type === "link_states") {
+      sendResponse(readLinkStates());
       return;
     }
     if (msg.type === "status") {

@@ -1076,7 +1076,7 @@ const cmd = async (obj) => {
   return await r.json();
 };
 
-let state = {listening:false, rules:[], devices:[], links:{}, watchdog:null};
+let state = {listening:false, rules:[], devices:[], links:{}, linkStates:{}, watchdog:null};
 let editingId = null;
 let speechStats = null;
 let uptimeBase = 0;
@@ -1889,7 +1889,7 @@ function renderRules(){
         <span class="name">${r.name || '未命名'}</span>
         <span class="switch ${r.enabled !== false ? 'on' : ''}" data-toggle="${r.id}"></span>
       </div>
-      <div class="phrases">${(r.phrases||[]).map(p=>`<em>${p}</em>`).join('')}${(r.keys||[]).map(k=>`<em class="key">${(r.key_source==='remote' || REMOTE_BUTTONS[k] || state.remoteKeys?.includes(k)) ? '遥控器 · ' + keyLabel(k) : '键盘 · ' + keyLabel(k)}</em>`).join('')}${r.link ? `<em class="key" style="color:#25f4ee;border-color:rgba(37,244,238,.45);background:rgba(37,244,238,.1)">链接${r.link}-${r.name || ''}</em>` : ''}</div>
+      <div class="phrases">${(r.phrases||[]).map(p=>`<em>${p}</em>`).join('')}${(r.keys||[]).map(k=>`<em class="key">${(r.key_source==='remote' || REMOTE_BUTTONS[k] || state.remoteKeys?.includes(k)) ? '遥控器 · ' + keyLabel(k) : '键盘 · ' + keyLabel(k)}</em>`).join('')}${r.link ? `<em class="key" style="color:#25f4ee;border-color:rgba(37,244,238,.45);background:rgba(37,244,238,.1)">链接${r.link}-${r.name || ''}${linkStateText(r.link) ? `<b style="color:${linkStateColor(r.link)};font-weight:600">${linkStateText(r.link)}</b>` : ''}</em>` : ''}</div>
       <div class="foot">
         <span class="act-tag">${TYPE_LABEL[act.type]||act.type||'—'}</span>
         <span class="act-tag" style="color:#9aa7b8;background:#1d2431;border-color:#28313f" title="${(act.value||'').replace(/"/g,'&quot;')}">${actText.slice(0,26)}</span>
@@ -2851,6 +2851,24 @@ function paintLiveStats(st){
   if (st.viewers != null) parts.push('观看 ' + st.viewers);
   el.title = parts.join(' · ');
 }
+// 商品链接实时状态：链接1 ¥139.98 已开价 / 未开价 / 已下架
+function linkStateText(no){
+  const items = (state.linkStates && state.linkStates.items) || {};
+  const it = items[String(no)];
+  if (!it) return '';
+  const p = [];
+  if (it.price != null) p.push('¥' + (it.price / 100).toFixed(2));
+  p.push(it.opened ? '已开价' : '未开价');
+  if (it.on === false) p.push('已下架');
+  return ' · ' + p.join(' ');
+}
+function linkStateColor(no){
+  const items = (state.linkStates && state.linkStates.items) || {};
+  const it = items[String(no)];
+  if (!it) return '';
+  if (it.on === false) return '#7d8697';
+  return it.opened ? '#4bea95' : '#ffc95c';
+}
 function paintVoiceChip(on){
   const chip = $('voiceChip');
   if (!chip) return;
@@ -3085,6 +3103,7 @@ function connect(){
       case 'keypress': flashKey(ev.key); break;
       case 'level': setLevel(ev.value); break;
       case 'live_stats': paintLiveStats(ev.stats); break;
+      case 'link_states': state.linkStates = ev.states || {}; renderRules(); break;
       case 'transcript': addLine(ev); break;
       case 'speech_stats': updateSpeechStats(ev.stats); break;
       case 'picked': {
@@ -3183,6 +3202,7 @@ function toast(msg, isErr){
   const st = await cmd({cmd:'state'});
   paintVoiceChip(!!st.voice_app);
   paintLiveStats(st.live_stats);
+  state.linkStates = st.link_states || {};
   if (st.models_ready) setStatus('', '就绪 · 点「开始监听」');
   state.remoteKeys = Array.isArray(st.config?.sayall_verified) ? st.config.sayall_verified : [];
   if ($('imeSel')) loadImes();

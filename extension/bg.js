@@ -24,6 +24,7 @@ let lastRules = "";
 let lastStatsKey = "";
 let nextReviewSample = 0;
 let nextLiveStats = 0;
+let nextLinkStates = 0;
 const isControlTab = (tab) => /^https:\/\/buyin\.jinritemai\.com\/dashboard\/live\/control(?:[/?#]|$)/.test(tab.url || "");
 const isQianchuanTab = (tab) => (tab.url || "").startsWith("https://qianchuan.jinritemai.com/");
 const paidBindingKey = "shiyinQianchuanReport";
@@ -186,6 +187,19 @@ async function loop() {
             chrome.tabs.sendMessage(tab.id, { type: "live_stats" })
               .then(stats => {
                 if (stats && Object.keys(stats).length) return post({ cmd: "live_stats", stats });
+              })
+              .catch(() => {});
+          }
+        }
+        // 商品链接状态：编号 / 价格 / 是否已开价 / 是否在架
+        if (Date.now() >= nextLinkStates) {
+          nextLinkStates = Date.now() + 10000;
+          const controls2 = tabs.filter(isControlTab);
+          if (controls2.length) {
+            const tab2 = controls2.find(t => t.active) || controls2[0];
+            chrome.tabs.sendMessage(tab2.id, { type: "link_states" })
+              .then(states => {
+                if (states && Object.keys(states).length) return post({ cmd: "link_states", states });
               })
               .catch(() => {});
           }

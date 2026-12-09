@@ -82,6 +82,7 @@ class App:
         self.capture = None
         self.listening = False
         self.live_stats = {}
+        self.link_states = {}
         self.engine = Engine(
             self.cfg,
             on_result=self._on_result,
@@ -573,6 +574,7 @@ class App:
             "listening": self.listening,
             "voice_app": self._voice_app_running(),
             "live_stats": getattr(self, "live_stats", {}),
+            "link_states": getattr(self, "link_states", {}),
             "last_keys": list(self.last_keys),
             "speech_stats": self._speech_snapshot(),
             "source": self.cfg.get("source"),
@@ -1490,6 +1492,16 @@ class App:
             self.live_stats = stats
             self.bus.publish({"type": "live_stats", "stats": stats})
             return {"ok": True, "stats": stats}
+        if cmd == "link_states":
+            states_raw = dict(payload.get("states") or {})
+            states = {}
+            for no, ent in states_raw.items():
+                if not isinstance(ent, dict):
+                    continue
+                states[str(no)] = ent
+            self.link_states = {"items": states, "ts": time.time()}
+            self.bus.publish({"type": "link_states", "states": self.link_states})
+            return {"ok": True, "count": len(states)}
         if cmd == "state":
             return self.state()
         if cmd == "speech_stats":
