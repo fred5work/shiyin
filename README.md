@@ -9,6 +9,8 @@
 
 ## 一、快速上手
 
+> clone 下来第一次用，先按「四、运行（源码）」里的**模型准备**下模型（约 230 MB，只需一次），不下载的话程序起不来。
+
 1. 双击 `启动拾音.command`（首次会自动建环境装依赖，约 2 分钟），或者命令行 `bash tools/run.sh`。
 2. 程序默认**不弹自带窗口**，只跑后台服务，地址是 `http://127.0.0.1:53388/`。
    想看界面就双击 / 执行 `tools/open.sh`，它会用浏览器打开这个页面；服务已经在跑时不会重复起第二个进程。
@@ -77,7 +79,33 @@ bash tools/run.sh                     # 无界面模式，只跑服务
 bash tools/open.sh                    # 打开浏览器界面（服务没跑时会先起来）
 ```
 
-模型放在 `models/`：`sense-voice/model.int8.onnx`、`sense-voice/tokens.txt`、`vad/silero_vad.onnx`。
+### 模型准备（首次运行必做，约 230 MB）
+
+语音识别模型有 228 MB，超过 Git 仓库单文件限制，所以**不进仓库**，clone 下来要自己下一次（全部来自 sherpa-onnx 官方发布页，纯本地推理，不外传音频）：
+
+```bash
+cd /Users/Fred/shiyin                 # 项目根目录
+mkdir -p models/sense-voice models/vad
+
+# 1) SenseVoice 识别模型（中/英/日/韩/粤，离线）—— 包约 1 GB，解压后只取 int8 精度的两个文件
+curl -L -O https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+tar -xjf sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+cp sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/model.int8.onnx models/sense-voice/
+cp sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/tokens.txt models/sense-voice/
+rm -rf sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17 sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+
+# 2) 静音检测（VAD），约 340 KB
+curl -L -o models/vad/silero_vad.onnx \
+  https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+```
+
+下完确认三个文件在位：
+
+```bash
+ls -lh models/sense-voice/model.int8.onnx models/sense-voice/tokens.txt models/vad/silero_vad.onnx
+```
+
+正常情况下大小是 228M / 312K / 340K 左右。国内直连 GitHub 可能很慢，先挂代理再下。
 
 ### 打包
 
@@ -119,7 +147,7 @@ pyinstaller build/shiyin.spec --noconfirm
 | `tools/run.sh` | 无界面启动 |
 | `tools/open.sh` | 打开界面 |
 | `extension/` | 可选 Chrome 扩展（注入后台页面） |
-| `models/` | SenseVoice int8 + Silero VAD |
+| `models/` | SenseVoice int8 + Silero VAD（**不在仓库内**，按「四、模型准备」自行下载） |
 | `build/` | PyInstaller 配置与自检脚本 |
 
 Swift 工具重新编译：
