@@ -88,11 +88,17 @@ function readLiveStats() {
 // 商品链接实时状态：编号 / 当前价 / 是否已开价 / 是否在架
 function readLinkStates() {
   if (!isLiveConsole) return {};
-  const rows = document.querySelectorAll(
-    '[class*="goodsItem-"],[class*="goods-item"],[class*="productItem-"],[data-link-number]'
-  );
+  // 商品行容器：优先 goodsItem-*，高度过滤掉标题/表头等碎片
+  let rows = [...document.querySelectorAll('[class*="goodsItem-"]')]
+    .filter(el => el.getBoundingClientRect().height > 80);
+  if (!rows.length) {
+    rows = [...document.querySelectorAll('[class*="productItem-"],[data-product-id]')]
+      .filter(el => el.getBoundingClientRect().height > 80);
+  }
   const out = {};
+  let idx = 0;
   for (const row of rows) {
+    idx += 1;
     const raw = (row.textContent || "").replace(/\s+/g, " ").trim();
     if (!raw || raw.length < 6) continue;
     let no = row.getAttribute("data-link-number") || "";
@@ -100,7 +106,7 @@ function readLinkStates() {
       const m = raw.match(/^(\d{1,2})[\s·]/);
       if (m) no = m[1];
     }
-    if (!no) continue;
+    if (!no) no = String(idx);  // 兜底：商品列表顺序就是链接编号
     if (out[no]) continue;
     // 按钮文案判定：有「改价」= 已开价；只有「开价」= 未开价
     const btnTexts = [...row.querySelectorAll("button,[role='button'],a,span")]

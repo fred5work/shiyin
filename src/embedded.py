@@ -204,3 +204,31 @@ def goto(url: str):
         return {"ok": True}
     except Exception as e:
         return {"ok": False, "error": str(e)[:120]}
+
+STATS_JS = r"""
+(function(){
+  var out={live:{},links:{}};
+  var t=document.body?document.body.innerText:'';
+  function num(m){ if(!m) return null; var v=parseFloat(String(m).replace(/[¥￥,\s]/g,'')); return isNaN(v)?null:v; }
+  var gmv=t.match(/累计成交金额[^0-9¥￥]{0,10}[¥￥]?\s*([\d,]+(?:\.\d+)?)/);
+  var cnt=t.match(/成交件数[^0-9]{0,8}([\d,]+)/);
+  var onl=t.match(/在线人数[^0-9]{0,8}([\d,]+)/);
+  if(gmv){ out.live.gmv_fen=Math.round(num(gmv[1])*100); }
+  if(cnt){ out.live.items=Math.round(num(cnt[1])); }
+  if(onl){ out.live.online=Math.round(num(onl[1])); }
+  var rows=[].slice.call(document.querySelectorAll('[class*="goodsItem-"]'))
+    .filter(function(el){ return el.getBoundingClientRect().height>80; });
+  rows.forEach(function(row,i){
+    var txt=row.innerText||'';
+    var pm=txt.match(/[¥￥]\s*([\d,]+\.?\d*)/);
+    var no=row.getAttribute('data-link-number')||String(i+1);
+    var hasOpen=/开价/.test(txt), hasReprice=/改价/.test(txt);
+    if(!no||out.links[no]) return;
+    out.links[no]={no:String(no), price:pm?num(pm[1]):null,
+      opened: hasReprice&&!hasOpen,
+      on: !/下架|已失效/.test(txt)};
+  });
+  return JSON.stringify(out);
+})()
+"""
+

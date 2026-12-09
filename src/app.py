@@ -92,6 +92,7 @@ class App:
         )
         self._action_q: queue.Queue = queue.Queue()
         self._action_thread = threading.Thread(target=self._action_worker, daemon=True)
+        threading.Thread(target=self._stats_loop, daemon=True).start()
         self._action_thread.start()
         self._llm_q: queue.Queue = queue.Queue()
         threading.Thread(target=self._llm_worker, daemon=True).start()
@@ -501,6 +502,33 @@ class App:
         msg = f"「{target.get('name')}」是虚拟声卡，已自动切到「{fb.get('name')}」"
         self._log("error", msg)
         self.bus.publish({"type": "hint", "message": msg})
+
+    def _page_stats(self):
+        try:
+            raw = embedded._eval(embedded.STATS_JS)
+            data = json.loads(raw) if isinstance(raw, str) else (raw or {})
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        st = data.get("live") or {}
+        if st:
+            st["ts"] = time.time()
+            self.live_stats = st
+            self.bus.publish({"type": "live_stats", "stats": st})
+        lk = data.get("links") or {}
+        if lk:
+            self.link_states = {"items": lk, "ts": time.time()}
+            self.bus.publish({"type": "link_states", "states": self.link_states})
+        return {"ok": True, "live": st, "links": lk}
+
+    def _stats_loop(self):
+        while True:
+            time.sleep(5)
+            try:
+                info = embedded.info()
+                if info.get("ready") and "/dashboard/live/control" in (info.get("url") or ""):
+                    self._page_stats()
+            except Exception:
+                pass
 
     def start(self):
         if self.listening:
@@ -1486,6 +1514,8 @@ class App:
             return self._handle_live_identity(cmd, payload)
         if isinstance(cmd, str) and cmd.startswith("review_"):
             return self._handle_review(cmd, payload)
+        if cmd == "page_stats":
+            return self._page_stats()
         if cmd == "live_stats":
             stats = dict(payload.get("stats") or {})
             stats["ts"] = time.time()
@@ -1582,6 +1612,20 @@ class App:
             return {"ok": True, "result": out}
         if cmd == "browser_status":
             return {"ok": True, **browser.status(int(self.cfg.get("cdp_port") or browser.DEFAULT_PORT))}
+        if cmd == "diag_page":
+            try:
+                raw = embedded._eval(
+                    "JSON.stringify({t:document.title,u:location.href,"
+                    "b:(document.body?document.body.innerText:'').slice(0,600)})"
+                )
+                return {"ok": True, "info": embedded.info(),
+                        "page": json.loads(raw) if isinstance(raw, str) else raw}
+            except Exception as e:
+                return {"ok": False, "error": str(e)}
+        if cmd == "embedded_goto":
+            url = payload.get("url") or embedded.HOME_URL
+            embedded.show(url)
+            return {"ok": True, **embedded.info()}
         if cmd == "embedded_open":
             url = payload.get("url") or embedded.HOME_URL
             # 先用本机最新 Chrome 打开（内核新、插件在），内嵌窗口只做兜底
