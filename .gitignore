@@ -1,0 +1,22 @@
+# 依赖与虚拟环境
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# 本地模型与设计源文件（体积大，不随仓库分发）
+models/
+assets/icon/
+
+# 运行产物与日志
+*.log
+launch.log
+build/
+dist/
+dist_intel/
+code.zip
+browser-profile/
+
+# 系统文件
+.DS_Store
+Thumbs.db

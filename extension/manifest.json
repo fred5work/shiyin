@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "拾音 · 抖音页面助手",
+  "version": "0.1.0",
+  "description": "把拾音的口令直接落到抖音页面上，并在页面里显示控制条",
+  "permissions": [
+    "alarms",
+    "storage",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:53388/*",
+    "*://*.jinritemai.com/*",
+    "*://*.douyin.com/*"
+  ],
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.jinritemai.com/*",
+        "*://*.douyin.com/*",
+        "file:///*"
+      ],
+      "exclude_matches": [
+        "https://qianchuan.jinritemai.com/*"
+      ],
+      "js": [
+        "review-metrics.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://qianchuan.jinritemai.com/*"
+      ],
+      "js": [
+        "review-metrics.js",
+        "qianchuan.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "拾音"
+  }
+}

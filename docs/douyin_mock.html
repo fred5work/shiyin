@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>抖音直播后台 · 模拟</title>
+<style>
+body{font-family:-apple-system,"PingFang SC",sans-serif;background:#0f1115;color:#e6edf3;margin:0;padding:40px}
+h1{font-size:18px;color:#8b98a8;font-weight:500}
+.bar{display:flex;gap:14px;margin:24px 0}
+button{padding:12px 26px;border-radius:8px;border:0;font-size:15px;cursor:pointer;background:#2a3242;color:#dfe7f1}
+button.pri{background:#ff2d55;color:#fff}
+#log{background:#151a22;border:1px solid #232b38;border-radius:10px;padding:16px;margin-top:20px;min-height:120px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.9;color:#7ee0b8}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center}
+.mask.on{display:flex}
+.dlg{background:#1b212b;border:1px solid #2c3543;border-radius:14px;padding:26px 30px;width:340px;text-align:center}
+.dlg h3{margin:0 0 8px;font-size:16px}
+.dlg p{color:#8b98a8;font-size:13px;margin:0 0 20px}
+.dlg .row{display:flex;gap:10px;justify-content:center}
+</style></head>
+<body>
+<h1>抖音直播后台（模拟页 · 只用来验证「点按钮」）</h1>
+<div class="bar">
+  <button class="pri" id="b1">开价</button>
+  <button id="b2">预热</button>
+  <button id="b3">下架</button>
+</div>
+<div id="log">等待操作…</div>
+
+<div class="mask" id="mask">
+  <div class="dlg">
+    <h3>需要预热吗？</h3>
+    <p>预热会提前推送给粉丝，确定要现在预热吗？</p>
+    <div class="row">
+      <button id="ok">去预热</button>
+      <button id="no">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const log = document.getElementById('log');
+let n = 0;
+function add(t){ n++; log.textContent = (n===1?'':log.textContent+'\n') + t; }
+document.getElementById('b1').onclick = () => add('✓ 点击了「开价」');
+document.getElementById('b2').onclick = () => { add('✓ 点击了「预热」'); document.getElementById('mask').classList.add('on'); };
+document.getElementById('b3').onclick = () => add('✓ 点击了「下架」');
+document.getElementById('ok').onclick = () => { document.getElementById('mask').classList.remove('on'); add('✓ 二次确认「去预热」'); };
+document.getElementById('no').onclick = () => { document.getElementById('mask').classList.remove('on'); add('✗ 取消了预热'); };
+window.__log = () => log.textContent;
+</script>
+</body></html>

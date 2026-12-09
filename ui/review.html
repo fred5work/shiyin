@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拾音 · 直播复盘与话术库</title>
+  <style>
+    :root{color-scheme:dark;--bg:#14171a;--panel:#1d2126;--line:#343a43;--text:#eef2f5;--muted:#adb7c2;--green:#63ddb6}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+    main{max-width:1120px;margin:auto;padding:24px}
+    a{color:var(--green)}
+    h1{font-size:25px;margin:8px 0 14px}h2{font-size:17px;margin:0 0 12px}h3{font-size:15px}
+    p{margin:6px 0 14px;color:var(--muted)}
+    section{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:17px;min-width:0}
+    .grid{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2.25fr);gap:14px}
+    .stack,.field{display:grid;gap:8px;align-content:start}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .toolbar{margin:0 0 16px}
+    button,input,select,textarea{font:inherit;color:inherit;background:#171a1e;border:1px solid #48515c;border-radius:6px;padding:6px 10px}
+    button{cursor:pointer}button:disabled{cursor:default;opacity:.48}
+    button.primary{background:var(--green);color:#082218;border-color:var(--green);font-weight:650}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+    label{color:var(--muted)}
+    #message{min-height:1.6em;margin:6px 0 12px;color:#ffce84}
+    #report{margin-top:14px;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;padding-top:12px}
+    #library{margin-top:14px}
+    #history button{text-align:left}
+    #history button[aria-current="true"]{border-color:var(--green)}
+    .suggestion,.rule-summary{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
+    .suggestion p{margin:3px 0}
+    .muted{color:var(--muted)}
+    textarea{min-height:70px;resize:vertical}
+    [hidden]{display:none!important}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:14px}}
+  </style>
+</head>
+<body>
+<main>
+  <a href="/">返回拾音</a>
+  <h1>直播复盘与话术库</h1>
+  <div class="row toolbar">
+    <button id="start" class="primary">开始记录直播</button>
+    <button id="finish" disabled>结束记录并生成文档</button>
+    <span id="status" class="muted"></span>
+  </div>
+  <p>要记录投流数据，请在同一个 Chrome 窗口打开<a href="https://qianchuan.jinritemai.com/" target="_blank" rel="noopener">巨量千川</a>，选好对应直播计划和日期，再点「关联千川报表到本场直播」。</p>
+  <div id="message" role="status"></div>
+  <div class="grid">
+    <section class="stack">
+      <h2>直播场次</h2>
+      <div id="history" class="stack"></div>
+      <form id="manual" class="stack" hidden>
+        <h3>补录当前流量</h3>
+        <p>直播中控台会定时读取能识别的指标。如果页面没有被识别，可以在这里补录。</p>
+        <label for="metric">指标</label>
+        <select id="metric">
+          <optgroup label="抖音中控台">
+            <option value="online">在线人数</option>
+            <option value="viewers">累计观看人数</option>
+            <option value="entries">累计进入人数</option>
+          </optgroup>
+          <optgroup label="巨量千川">
+            <option value="ad_spend_fen">消耗（元）</option>
+            <option value="ad_impressions">展示次数</option>
+            <option value="ad_clicks">点击次数</option>
+          </optgroup>
+        </select>
+        <label for="reading">读数</label>
+        <input id="reading" type="number" min="0" max="1000000000" step="1" required>
+        <button type="submit">保存当前读数</button>
+      </form>
+    </section>
+    <section>
+      <h2>直播讲解指导文档</h2>
+      <div class="row">
+        <button id="download" disabled>下载 Markdown</button>
+        <button id="optimize" disabled>用 AI 深度优化</button>
+      </div>
+      <p>点「用 AI 深度优化」时，本场的讲解摘录、中控台流量及千川读数会发送给已配置的模型服务。</p>
+      <pre id="report">结束记录后，指导文档会显示在这里。</pre>
+    </section>
+  </div>
+  <section id="library">
+    <h2>本地话术库</h2>
+    <p>选择一句能明确表达动作的话术并保存。保存后，开启的动作规则会在下次听到这句话时触发。</p>
+    <form id="phraseForm" class="stack">
+      <label for="phrase">确认的话术</label>
+      <textarea id="phrase" maxlength="160" required placeholder="输入主播实际会说的话"></textarea>
+      <label for="rule">对应的动作规则</label>
+      <select id="rule" required></select>
+      <div><button id="savePhrase" type="submit" disabled>保存到本地规则</button></div>
+    </form>
+    <h3>直播中的候选话术</h3>
+    <div id="suggestions"></div>
+    <h3>已有话术与动作</h3>
+    <div id="rules"></div>
+  </section>
+</main>
+<script src="/ui/review.js" defer></script>
+</body>
+</html>
