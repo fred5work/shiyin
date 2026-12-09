@@ -125,8 +125,9 @@
   .line:hover .cpy{opacity:1}
   .line .cpy:hover{background:#2e3a4b;color:#fff}
   .transcript{flex:1;overflow-y:auto;padding:4px 20px 20px;scroll-behavior:smooth}
-  .transcript::-webkit-scrollbar{width:8px}
-  .transcript::-webkit-scrollbar-thumb{background:#232b38;border-radius:4px}
+  .transcript{scrollbar-width:none}
+  .transcript::-webkit-scrollbar{width:0;height:0}
+  .transcript::-webkit-scrollbar-thumb{background:transparent}
   .empty{
     height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
     color:var(--dim);gap:14px;text-align:center;line-height:1.9;
@@ -162,8 +163,9 @@
   .logs .pane-head{padding:9px 20px 4px}
   .log-list{flex:1;overflow-y:auto;padding:0 20px 10px;font-size:11.5px;line-height:1.85;
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  .log-list::-webkit-scrollbar{width:6px}
-  .log-list::-webkit-scrollbar-thumb{background:#1e2632;border-radius:3px}
+  .log-list{scrollbar-width:none}
+  .log-list::-webkit-scrollbar{width:0;height:0}
+  .log-list::-webkit-scrollbar-thumb{background:transparent}
   .log-row{display:flex;gap:10px}
   .log-row .t{color:#39434f;flex:none}
   .log-row.info .m{color:#7d8899}
@@ -173,9 +175,9 @@
   .log-row.muted .m{color:#5b6572}
 
   /* ---------- 规则 ---------- */
-  .rules{flex:1;overflow-y:auto;padding:2px 14px 14px}
-  .rules::-webkit-scrollbar{width:7px}
-  .rules::-webkit-scrollbar-thumb{background:#232b38;border-radius:4px}
+  .rules{flex:1;overflow-y:auto;padding:2px 14px 14px;scrollbar-width:none}
+  .rules::-webkit-scrollbar{width:0;height:0}
+  .rules::-webkit-scrollbar-thumb{background:transparent}
   .rule{
     background:var(--panel);border:1px solid var(--line);border-radius:12px;
     padding:14px 15px;margin-bottom:10px;transition:.15s;
@@ -278,7 +280,7 @@
   .chip{border-radius:4px;font-size:10.5px;padding:4px 8px;border-color:#2b3037;background:#191c20;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   .chip::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.85;flex:none}
   .rules{padding:14px 7px 14px 14px;overflow-anchor:none;scroll-padding-top:14px;
-    overflow-y:scroll;scrollbar-gutter:stable}
+    overflow-y:auto;scrollbar-gutter:auto;scrollbar-width:none}
   .rule{border-radius:6px;padding:11px 12px;background:#191c20;position:relative;padding-left:13px}
   .rule::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;
     background:var(--accent);opacity:.7}
@@ -331,9 +333,10 @@
     border:1px solid rgba(63,214,168,.3);background:#16221c;min-width:172px}
   .rmDevCard strong{font-size:12.5px;color:#dfe9e2;font-weight:650}
   .rmMap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;
-    grid-template-columns:minmax(0,1fr) 236px minmax(0,1fr);gap:18px;padding:16px 18px 12px;align-content:start}
-  .rmMap::-webkit-scrollbar{width:7px}
-  .rmMap::-webkit-scrollbar-thumb{background:#232b38;border-radius:4px}
+    grid-template-columns:minmax(0,1fr) 236px minmax(0,1fr);gap:18px;padding:16px 18px 12px;
+    align-content:start;scrollbar-width:none}
+  .rmMap::-webkit-scrollbar{width:0;height:0}
+  .rmMap::-webkit-scrollbar-thumb{background:transparent}
   .rmMap::-webkit-scrollbar-track{background:transparent}
   .rmCol{display:flex;flex-direction:column;gap:10px}
   .rmKey{background:#202429;border:1px solid #2b3139;border-radius:12px;padding:11px 12px 12px}
