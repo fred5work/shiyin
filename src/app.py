@@ -1919,22 +1919,41 @@ def inject_overlay(rules):
         return {"ok": False, "error": str(e)[:100]}
 
 
+def _work_area():
+    """返回可用桌面区域（不含任务栏）：left, top, width, height。"""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class RECT(ctypes.Structure):
+            _fields_ = [("left", wintypes.LONG), ("top", wintypes.LONG),
+                        ("right", wintypes.LONG), ("bottom", wintypes.LONG)]
+
+        r = RECT()
+        if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0):
+            return int(r.left), int(r.top), int(r.right - r.left), int(r.bottom - r.top)
+        u = ctypes.windll.user32
+        return 0, 0, int(u.GetSystemMetrics(0)), int(u.GetSystemMetrics(1))
+    from AppKit import NSScreen
+    f = NSScreen.mainScreen().visibleFrame()
+    return 0, 0, float(f.size.width), float(f.size.height)
+
+
 def arrange_windows():
     """把控制面板和抖音页面并排摆成左右两块，一屏同时可见。"""
     ui, web = WINDOWS.get("ui"), WINDOWS.get("web")
     if ui is None or web is None:
         return
     try:
-        from AppKit import NSScreen
-        f = NSScreen.mainScreen().visibleFrame()
-        W, H = float(f.size.width), float(f.size.height)
+        ox, oy, W, H = _work_area()
+        W, H = float(W), float(H)
         top = 36.0
         h = H - top - 20
         left = min(980.0, W * 0.34)
         ui.resize(int(left), int(h))
-        ui.move(16, int(top))
+        ui.move(int(ox + 16), int(oy + top))
         web.resize(int(W - left - 40), int(h))
-        web.move(int(left + 26), int(top))
+        web.move(int(ox + left + 26), int(oy + top))
         log.info("窗口已并排：控制 %dx%d，页面 %dx%d", left, h, W - left - 40, h)
     except Exception as e:
         log.warning("窗口排列失败：%s", e)
@@ -2043,7 +2062,7 @@ def run_app():
         frameless=True,
         easy_drag=True,
         on_top=True,
-        transparent=True,
+        transparent=(sys.platform == "darwin"),
         background_color="#000000",
         hidden=True,
     )
