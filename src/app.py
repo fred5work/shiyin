@@ -2041,36 +2041,61 @@ def run_app():
     )
     app.win = window
     app.ui_url = url
-    # 拾音自带的浏览器窗口：登录一次就锁住账号，规则只在这里点按钮
-    emb = webview.create_window(
-        "拾音 · 抖音后台",
-        url="about:blank",
-        width=1280,
-        height=860,
-        hidden=True,
-        background_color="#ffffff",
-    )
-    embedded.bind(emb)
-    # 独立的实时字幕小窗：透明、无边框、置顶，不跟随主界面
-    sub = webview.create_window(
-        "拾音 · 实时字幕",
-        url=f"{url}ui/sub.html",
-        width=780,
-        height=140,
-        x=570,
-        y=24,
-        frameless=True,
-        easy_drag=True,
-        on_top=True,
-        transparent=(sys.platform == "darwin"),
-        background_color="#000000",
-        hidden=True,
-    )
-    subwin.bind(sub)
-    WINDOWS.update(ui=window, web=emb, sub=sub)
+    emb = None
+    sub = None
 
     def _inject_overlay(*_args):
         inject_overlay(app.cfg.get("rules") or [])
+
+    def _make_extra():
+        """内嵌浏览器 + 字幕小窗。
+
+        Windows 的 Edge 内核必须在 GUI 循环起来之后再建第二个窗口，
+        提前建会报 "Main window failed to start"，evaluate_js 每次干等 20 秒。
+        """
+        nonlocal emb, sub
+        # 拾音自带的浏览器窗口：登录一次就锁住账号，规则只在这里点按钮
+        emb = webview.create_window(
+            "拾音 · 抖音后台",
+            url="about:blank",
+            width=1280,
+            height=860,
+            hidden=True,
+            background_color="#ffffff",
+        )
+        embedded.bind(emb)
+        # 独立的实时字幕小窗：透明、无边框、置顶，不跟随主界面
+        # Windows 的 Edge 内核同时开两个额外交付窗口会崩（ntdll 堆损坏），先只开内嵌浏览器
+        if sys.platform == "win32":
+            WINDOWS.update(ui=window, web=emb)
+            try:
+                emb.events.loaded += _inject_overlay
+            except Exception as e:
+                log.warning("绑定页面加载事件失败：%s", e)
+            return
+        sub = webview.create_window(
+            "拾音 · 实时字幕",
+            url=f"{url}ui/sub.html",
+            width=780,
+            height=140,
+            x=570,
+            y=24,
+            frameless=True,
+            easy_drag=True,
+            on_top=True,
+            transparent=(sys.platform == "darwin"),
+            background_color="#000000",
+            hidden=True,
+        )
+        subwin.bind(sub)
+        WINDOWS.update(ui=window, web=emb, sub=sub)
+        try:
+            emb.events.loaded += _inject_overlay
+        except Exception as e:
+            log.warning("绑定页面加载事件失败：%s", e)
+
+    if sys.platform != "win32":
+        _make_extra()
 
     def _overlay_loop():
         """页面上的拾音按钮被点了，就在这里执行对应动作。"""
@@ -2101,16 +2126,19 @@ def run_app():
             except Exception:
                 pass
 
-    try:
-        emb.events.loaded += _inject_overlay
-    except Exception as e:
-        log.warning("绑定页面加载事件失败：%s", e)
+    def _start_gui():
+        _brand_dock()
+        if sys.platform == "win32":
+            try:
+                _make_extra()
+            except Exception:
+                log.exception("创建内嵌窗口失败")
     # 注：内嵌浮层轮询已停用（会卡住 webview 主线程）。页面按钮改由 Chrome 插件负责。
     try:
         # private_mode=False + storage_path：登录状态写盘，重启不用重新扫码
         store = config.user_dir() / "webview"
         store.mkdir(parents=True, exist_ok=True)
-        webview.start(func=_brand_dock, private_mode=False, storage_path=str(store))
+        webview.start(func=_start_gui, private_mode=False, storage_path=str(store))
     finally:
         app.shutdown()
 
